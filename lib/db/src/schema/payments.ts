@@ -8,6 +8,7 @@ export const paymentsTable = pgTable("payments", {
   studentId: integer("student_id").notNull().references(() => studentsTable.id),
   amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
   status: text("status").notNull().default("pending"),
+  description: text("description"),
   paymentDate: timestamp("payment_date", { withTimezone: true }).notNull().defaultNow(),
 });
 

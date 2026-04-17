@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Plus, Trash2, ChevronLeft, ChevronRight, Loader2, CheckCircle, Clock } from "lucide-react";
+import { format } from "date-fns";
+import { Plus, Trash2, ChevronLeft, ChevronRight, Loader2, CheckCircle, Clock, Download } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListPayments,
@@ -21,12 +22,36 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 type PaymentStatus = "paid" | "pending";
 
+function exportPaymentsCSV(payments: any[]) {
+  const headers = ["Student", "Amount (GHS)", "Status", "Description", "Date"];
+  const rows = payments.map((p) => [
+    p.studentName ?? `Student #${p.studentId}`,
+    Number(p.amount).toFixed(2),
+    p.status,
+    p.description ?? "",
+    format(new Date(p.paymentDate), "yyyy-MM-dd"),
+  ]);
+  const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `payments-${format(new Date(), "yyyy-MM-dd")}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function Payments() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<PaymentStatus | "all">("all");
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [form, setForm] = useState({ studentId: "", amount: "", status: "pending" as PaymentStatus });
+  const [form, setForm] = useState({
+    studentId: "",
+    amount: "",
+    status: "pending" as PaymentStatus,
+    description: "",
+  });
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const limit = 20;
@@ -50,7 +75,7 @@ export default function Payments() {
 
   const handleCreate = async () => {
     if (!form.studentId || !form.amount) {
-      toast({ title: "Please fill in all fields", variant: "destructive" });
+      toast({ title: "Please select a student and enter an amount", variant: "destructive" });
       return;
     }
     try {
@@ -59,12 +84,13 @@ export default function Payments() {
           studentId: parseInt(form.studentId, 10),
           amount: parseFloat(form.amount),
           status: form.status,
-        }
+          ...(form.description ? { description: form.description } : {}),
+        },
       });
       toast({ title: "Payment recorded successfully" });
       queryClient.invalidateQueries({ queryKey: getListPaymentsQueryKey() });
       setAddDialogOpen(false);
-      setForm({ studentId: "", amount: "", status: "pending" });
+      setForm({ studentId: "", amount: "", status: "pending", description: "" });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to record payment";
       toast({ title: message, variant: "destructive" });
@@ -94,6 +120,15 @@ export default function Payments() {
     }
   };
 
+  const handleExport = () => {
+    if (!payments.length) {
+      toast({ title: "No data to export", variant: "destructive" });
+      return;
+    }
+    exportPaymentsCSV(payments);
+    toast({ title: "Export started", description: `Exporting ${payments.length} payment records` });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -101,10 +136,15 @@ export default function Payments() {
           <h1 className="text-2xl font-bold">Payments</h1>
           <p className="text-muted-foreground text-sm">{total} payment records</p>
         </div>
-        <Button onClick={() => setAddDialogOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Record Payment
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExport} className="gap-2">
+            <Download className="h-4 w-4" /> Export CSV
+          </Button>
+          <Button onClick={() => setAddDialogOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Record Payment
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">
@@ -126,8 +166,9 @@ export default function Payments() {
             <TableRow>
               <TableHead>Student</TableHead>
               <TableHead>Amount</TableHead>
+              <TableHead>Description</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Payment Date</TableHead>
+              <TableHead>Date</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -135,14 +176,14 @@ export default function Payments() {
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 5 }).map((__, j) => (
+                  {Array.from({ length: 6 }).map((__, j) => (
                     <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>
                   ))}
                 </TableRow>
               ))
             ) : payments.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
+                <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
                   No payments found. Record a payment to get started.
                 </TableCell>
               </TableRow>
@@ -153,9 +194,11 @@ export default function Payments() {
                   <TableCell className="font-mono font-medium">
                     ₵{Number(payment.amount).toLocaleString("en-GH", { minimumFractionDigits: 2 })}
                   </TableCell>
+                  <TableCell className="text-sm text-muted-foreground max-w-[180px] truncate">
+                    {(payment as any).description ?? "—"}
+                  </TableCell>
                   <TableCell>
                     <Badge
-                      variant={payment.status === "paid" ? "default" : "secondary"}
                       className={`cursor-pointer ${payment.status === "paid" ? "bg-green-600 hover:bg-green-700" : "bg-yellow-500/20 text-yellow-700 hover:bg-yellow-500/30"}`}
                       onClick={() => handleToggleStatus(payment.id, payment.status)}
                     >
@@ -166,16 +209,11 @@ export default function Payments() {
                       )}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {new Date(payment.paymentDate).toLocaleDateString()}
+                  <TableCell className="text-muted-foreground text-sm">
+                    {format(new Date(payment.paymentDate), "MMM d, yyyy")}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => setDeleteId(payment.id)}
-                    >
+                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => setDeleteId(payment.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </TableCell>
@@ -189,13 +227,13 @@ export default function Payments() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Page {page} of {totalPages} — {total} records total
+            Page {page} of {totalPages} — {total} records
           </p>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -210,15 +248,13 @@ export default function Payments() {
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <label className="text-sm font-medium">Student</label>
-              <Select value={form.studentId} onValueChange={(v) => setForm(f => ({ ...f, studentId: v }))}>
+              <Select value={form.studentId} onValueChange={(v) => setForm((f) => ({ ...f, studentId: v }))}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a student..." />
                 </SelectTrigger>
                 <SelectContent>
                   {(studentsData?.students ?? []).map((s) => (
-                    <SelectItem key={s.id} value={String(s.id)}>
-                      {s.fullName}
-                    </SelectItem>
+                    <SelectItem key={s.id} value={String(s.id)}>{s.fullName}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -231,15 +267,21 @@ export default function Payments() {
                 min="0"
                 step="0.01"
                 value={form.amount}
-                onChange={(e) => setForm(f => ({ ...f, amount: e.target.value }))}
+                onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Description <span className="text-muted-foreground font-normal">(optional)</span></label>
+              <Input
+                placeholder="e.g. Semester 1 accommodation fee"
+                value={form.description}
+                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Status</label>
-              <Select value={form.status} onValueChange={(v) => setForm(f => ({ ...f, status: v as PaymentStatus }))}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
+              <Select value={form.status} onValueChange={(v) => setForm((f) => ({ ...f, status: v as PaymentStatus }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="paid">Paid</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>

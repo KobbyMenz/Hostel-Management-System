@@ -27,6 +27,8 @@ import type {
   DashboardStats,
   ErrorResponse,
   HealthStatus,
+  ImportStudentsBody,
+  ImportStudentsResponse,
   ListAllocationsParams,
   ListPaymentsParams,
   ListRoomsParams,
@@ -37,8 +39,11 @@ import type {
   Room,
   RoomList,
   RoomWithOccupants,
+  SetStudentPasswordBody,
   Student,
   StudentList,
+  StudentLoginBody,
+  StudentPortalData,
   StudentWithAllocation,
   SuccessResponse,
   UpdatePaymentBody,
@@ -213,6 +218,92 @@ export const useLogin = <
   TContext
 > => {
   return useMutation(getLoginMutationOptions(options));
+};
+
+/**
+ * @summary Student portal login
+ */
+export const getStudentLoginUrl = () => {
+  return `/api/auth/student-login`;
+};
+
+export const studentLogin = async (
+  studentLoginBody: StudentLoginBody,
+  options?: RequestInit,
+): Promise<AuthResponse> => {
+  return customFetch<AuthResponse>(getStudentLoginUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(studentLoginBody),
+  });
+};
+
+export const getStudentLoginMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof studentLogin>>,
+    TError,
+    { data: BodyType<StudentLoginBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof studentLogin>>,
+  TError,
+  { data: BodyType<StudentLoginBody> },
+  TContext
+> => {
+  const mutationKey = ["studentLogin"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof studentLogin>>,
+    { data: BodyType<StudentLoginBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return studentLogin(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StudentLoginMutationResult = NonNullable<
+  Awaited<ReturnType<typeof studentLogin>>
+>;
+export type StudentLoginMutationBody = BodyType<StudentLoginBody>;
+export type StudentLoginMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Student portal login
+ */
+export const useStudentLogin = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof studentLogin>>,
+    TError,
+    { data: BodyType<StudentLoginBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof studentLogin>>,
+  TError,
+  { data: BodyType<StudentLoginBody> },
+  TContext
+> => {
+  return useMutation(getStudentLoginMutationOptions(options));
 };
 
 /**
@@ -790,6 +881,254 @@ export const useDeleteStudent = <
 > => {
   return useMutation(getDeleteStudentMutationOptions(options));
 };
+
+/**
+ * @summary Bulk import students from CSV data
+ */
+export const getImportStudentsUrl = () => {
+  return `/api/students/import`;
+};
+
+export const importStudents = async (
+  importStudentsBody: ImportStudentsBody,
+  options?: RequestInit,
+): Promise<ImportStudentsResponse> => {
+  return customFetch<ImportStudentsResponse>(getImportStudentsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(importStudentsBody),
+  });
+};
+
+export const getImportStudentsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importStudents>>,
+    TError,
+    { data: BodyType<ImportStudentsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importStudents>>,
+  TError,
+  { data: BodyType<ImportStudentsBody> },
+  TContext
+> => {
+  const mutationKey = ["importStudents"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importStudents>>,
+    { data: BodyType<ImportStudentsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importStudents(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportStudentsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importStudents>>
+>;
+export type ImportStudentsMutationBody = BodyType<ImportStudentsBody>;
+export type ImportStudentsMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Bulk import students from CSV data
+ */
+export const useImportStudents = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importStudents>>,
+    TError,
+    { data: BodyType<ImportStudentsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof importStudents>>,
+  TError,
+  { data: BodyType<ImportStudentsBody> },
+  TContext
+> => {
+  return useMutation(getImportStudentsMutationOptions(options));
+};
+
+/**
+ * @summary Set or reset a student portal password
+ */
+export const getSetStudentPasswordUrl = (id: number) => {
+  return `/api/students/${id}/password`;
+};
+
+export const setStudentPassword = async (
+  id: number,
+  setStudentPasswordBody: SetStudentPasswordBody,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getSetStudentPasswordUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(setStudentPasswordBody),
+  });
+};
+
+export const getSetStudentPasswordMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setStudentPassword>>,
+    TError,
+    { id: number; data: BodyType<SetStudentPasswordBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setStudentPassword>>,
+  TError,
+  { id: number; data: BodyType<SetStudentPasswordBody> },
+  TContext
+> => {
+  const mutationKey = ["setStudentPassword"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setStudentPassword>>,
+    { id: number; data: BodyType<SetStudentPasswordBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setStudentPassword(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetStudentPasswordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setStudentPassword>>
+>;
+export type SetStudentPasswordMutationBody = BodyType<SetStudentPasswordBody>;
+export type SetStudentPasswordMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Set or reset a student portal password
+ */
+export const useSetStudentPassword = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setStudentPassword>>,
+    TError,
+    { id: number; data: BodyType<SetStudentPasswordBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setStudentPassword>>,
+  TError,
+  { id: number; data: BodyType<SetStudentPasswordBody> },
+  TContext
+> => {
+  return useMutation(getSetStudentPasswordMutationOptions(options));
+};
+
+/**
+ * @summary Get student's own profile, allocation and payment history
+ */
+export const getGetStudentPortalUrl = () => {
+  return `/api/student/me`;
+};
+
+export const getStudentPortal = async (
+  options?: RequestInit,
+): Promise<StudentPortalData> => {
+  return customFetch<StudentPortalData>(getGetStudentPortalUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStudentPortalQueryKey = () => {
+  return [`/api/student/me`] as const;
+};
+
+export const getGetStudentPortalQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStudentPortal>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getStudentPortal>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStudentPortalQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStudentPortal>>
+  > = ({ signal }) => getStudentPortal({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStudentPortal>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetStudentPortalQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStudentPortal>>
+>;
+export type GetStudentPortalQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get student's own profile, allocation and payment history
+ */
+
+export function useGetStudentPortal<
+  TData = Awaited<ReturnType<typeof getStudentPortal>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getStudentPortal>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStudentPortalQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List all rooms

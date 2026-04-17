@@ -22,6 +22,8 @@ tags:
     description: Payment management
   - name: dashboard
     description: Dashboard statistics
+  - name: student-portal
+    description: Student self-service portal
 
 paths:
   /healthz:
@@ -51,6 +53,31 @@ paths:
       responses:
         "200":
           description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/student-login:
+    post:
+      operationId: studentLogin
+      tags: [auth]
+      summary: Student portal login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentLoginBody"
+      responses:
+        "200":
+          description: Authenticated student
           content:
             application/json:
               schema:
@@ -240,6 +267,87 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /students/import:
+    post:
+      operationId: importStudents
+      tags: [students]
+      summary: Bulk import students from CSV data
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportStudentsBody"
+      responses:
+        "201":
+          description: Import results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportStudentsResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /students/{id}/password:
+    put:
+      operationId: setStudentPassword
+      tags: [students]
+      summary: Set or reset a student portal password
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetStudentPasswordBody"
+      responses:
+        "200":
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /student/me:
+    get:
+      operationId: getStudentPortal
+      tags: [student-portal]
+      summary: Get student's own profile, allocation and payment history
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Student portal data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentPortalData"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /rooms:
     get:
       operationId: listRooms
@@ -404,6 +512,12 @@ paths:
             minimum: 1
             maximum: 100
             default: 20
+        - name: history
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: If true, returns past (ended) allocations instead of current ones
       responses:
         "200":
           description: List of allocations
@@ -635,6 +749,83 @@ components:
         - username
         - password
 
+    StudentLoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    SetStudentPasswordBody:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 6
+      required:
+        - password
+
+    ImportStudentRow:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+        gender:
+          type: string
+          enum: [male, female, other]
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        course:
+          type: string
+        year:
+          type: integer
+          minimum: 1
+          maximum: 10
+      required:
+        - fullName
+        - gender
+        - phone
+        - email
+        - course
+        - year
+
+    ImportStudentsBody:
+      type: object
+      properties:
+        students:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportStudentRow"
+          minItems: 1
+          maxItems: 200
+      required:
+        - students
+
+    ImportStudentsResponse:
+      type: object
+      properties:
+        created:
+          type: integer
+        skipped:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+      required:
+        - created
+        - skipped
+        - errors
+
     AuthResponse:
       type: object
       properties:
@@ -710,6 +901,8 @@ components:
         createdAt:
           type: string
           format: date-time
+        hasPortalAccess:
+          type: boolean
       required:
         - id
         - fullName
@@ -858,6 +1051,10 @@ components:
         dateAssigned:
           type: string
           format: date-time
+        dateLeft:
+          type: string
+          format: date-time
+          nullable: true
       required:
         - id
         - studentId
@@ -876,6 +1073,10 @@ components:
         dateAssigned:
           type: string
           format: date-time
+        dateLeft:
+          type: string
+          format: date-time
+          nullable: true
         studentName:
           type: string
         roomNumber:
@@ -887,6 +1088,42 @@ components:
         - dateAssigned
         - studentName
         - roomNumber
+
+    StudentPortalData:
+      type: object
+      properties:
+        student:
+          $ref: "#/components/schemas/Student"
+        currentAllocation:
+          nullable: true
+          type: object
+          properties:
+            id:
+              type: integer
+            roomId:
+              type: integer
+            roomNumber:
+              type: string
+            capacity:
+              type: integer
+            occupancy:
+              type: integer
+            dateAssigned:
+              type: string
+              format: date-time
+        allocationHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllocationDetail"
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payment"
+      required:
+        - student
+        - currentAllocation
+        - allocationHistory
+        - payments
 
     CreateAllocationBody:
       type: object
@@ -930,6 +1167,9 @@ components:
         status:
           type: string
           enum: [paid, pending]
+        description:
+          type: string
+          nullable: true
         paymentDate:
           type: string
           format: date-time
@@ -953,6 +1193,8 @@ components:
         status:
           type: string
           enum: [paid, pending]
+        description:
+          type: string
         paymentDate:
           type: string
           format: date-time

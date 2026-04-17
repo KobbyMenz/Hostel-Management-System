@@ -2,7 +2,7 @@
 
 ## Overview
 
-A full-stack Hostel Management System built with Vite + React frontend, Node.js + Express backend, and PostgreSQL database.
+A production-ready full-stack Hostel Management System with admin portal and student self-service portal. Built with Vite + React frontend, Node.js + Express backend, and PostgreSQL database. Currency: Ghana Cedis (₵).
 
 ## Stack
 
@@ -16,46 +16,68 @@ A full-stack Hostel Management System built with Vite + React frontend, Node.js 
 - **Auth**: JWT (jsonwebtoken) + bcryptjs
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Build**: esbuild
 
 ## Default Credentials
 
-- **Username**: admin
-- **Password**: password
+- **Admin username**: admin
+- **Admin password**: password
+- **Students**: Set passwords from StudentDetail page → "Set Portal Password"
 
 ## Key Features
 
-1. **Authentication** - JWT-based login/logout
+1. **Dual Auth** - Admin (username/password) + Student (email/password) with JWT, role-based routing
 2. **Dashboard** - Stats overview (total rooms, students, occupancy, payments)
-3. **Student Management** - CRUD with search/pagination
-4. **Room Management** - CRUD with capacity tracking and status
-5. **Room Allocations** - Assign/remove students from rooms with validation
-6. **Payments** - Record and track payment status (paid/pending)
+3. **Student Management** - CRUD with search/pagination, CSV bulk import, CSV export, portal access status
+4. **Room Management** - CRUD with capacity/status tracking
+5. **Room Allocations** - Assign/remove with transaction safety, allocation history tab (soft delete via `dateLeft`)
+6. **Payments** - Record with description, toggle status, CSV export, filter by status
+7. **Student Portal** - Self-service read-only view: profile, current room, payment records, room history
+8. **Set Student Password** - Admin sets portal password from StudentDetail page
 
 ## API Routes
 
-- `POST /api/auth/login` — Login
-- `GET /api/auth/me` — Get current user
+- `POST /api/auth/login` — Admin login
+- `POST /api/auth/student-login` — Student portal login
+- `GET /api/auth/me` — Current user info
 - `GET /api/dashboard/stats` — Dashboard statistics
-- `GET/POST /api/students` — List/create students
+- `GET/POST /api/students` — List/create students (supports `?search=`, `?page=`, `?limit=`)
 - `GET/PUT/DELETE /api/students/:id` — Manage student
+- `POST /api/students/import` — Bulk CSV import
+- `PUT /api/students/:id/password` — Set student portal password
 - `GET/POST /api/rooms` — List/create rooms
 - `GET/PUT/DELETE /api/rooms/:id` — Manage room (includes occupants list)
-- `GET/POST /api/allocations` — List/create allocations
-- `DELETE /api/allocations/:id` — Remove allocation
-- `GET/POST /api/payments` — List/create payments
+- `GET/POST /api/allocations` — List/create allocations (`?history=true` for past)
+- `DELETE /api/allocations/:id` — Soft-delete allocation (sets `dateLeft`)
+- `GET/POST /api/payments` — List/create payments (supports description field)
 - `PUT/DELETE /api/payments/:id` — Update/delete payment
+- `GET /api/student/me` — Student portal data (current room, history, payments)
+
+## DB Schema Notes
+
+- `students.password` — bcrypt hash for portal access (null = no portal access)
+- `allocations.dateLeft` — null = current allocation; set = historical
+- `payments.description` — optional text label on payment
 
 ## Key Commands
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+```bash
+# Run all lib checks + codegen
+pnpm --filter @workspace/api-spec run codegen
 
-## Database Schema
+# Typecheck api-server
+pnpm --filter @workspace/api-server run typecheck
 
-Tables: `users`, `students`, `rooms`, `allocations`, `payments`
+# Typecheck frontend
+pnpm --filter @workspace/hostel-management run typecheck
 
-See `lib/db/src/schema/` for Drizzle schema definitions.
+# Push DB schema changes
+pnpm --filter @workspace/db run db:push
+```
+
+## Security Notes
+
+- `JWT_SECRET` env var required in production (throws on startup if unset)
+- Admin routes guarded by `requireAuth` middleware (role=admin)
+- Student portal routes guarded by `requireStudentAuth` (role=student)
+- Allocation creation wrapped in DB transaction to prevent race conditions

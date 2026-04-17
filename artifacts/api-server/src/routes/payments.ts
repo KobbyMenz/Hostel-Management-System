@@ -9,8 +9,17 @@ import {
   ListPaymentsQueryParams,
 } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
+import { z } from "zod";
 
 const router: IRouter = Router();
+
+const CreatePaymentExtendedBody = z.object({
+  studentId: z.number().int().positive(),
+  amount: z.number().positive(),
+  status: z.enum(["paid", "pending"]).default("pending"),
+  description: z.string().optional(),
+  paymentDate: z.string().optional(),
+});
 
 router.get("/payments", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListPaymentsQueryParams.safeParse(req.query);
@@ -29,6 +38,7 @@ router.get("/payments", requireAuth, async (req, res): Promise<void> => {
       studentId: paymentsTable.studentId,
       amount: paymentsTable.amount,
       status: paymentsTable.status,
+      description: paymentsTable.description,
       paymentDate: paymentsTable.paymentDate,
       studentName: studentsTable.fullName,
     })
@@ -63,7 +73,7 @@ router.get("/payments", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.post("/payments", requireAuth, async (req, res): Promise<void> => {
-  const parsed = CreatePaymentBody.safeParse(req.body);
+  const parsed = CreatePaymentExtendedBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid request body", message: parsed.error.message });
     return;
@@ -85,6 +95,7 @@ router.post("/payments", requireAuth, async (req, res): Promise<void> => {
       studentId: parsed.data.studentId,
       amount: String(parsed.data.amount),
       status: parsed.data.status,
+      description: parsed.data.description ?? null,
       paymentDate: parsed.data.paymentDate ? new Date(parsed.data.paymentDate) : new Date(),
     })
     .returning();

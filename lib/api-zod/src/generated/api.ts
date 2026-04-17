@@ -32,6 +32,23 @@ export const LoginResponse = zod.object({
 });
 
 /**
+ * @summary Student portal login
+ */
+export const StudentLoginBody = zod.object({
+  email: zod.string().email(),
+  password: zod.string(),
+});
+
+export const StudentLoginResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.number(),
+    username: zod.string(),
+    role: zod.enum(["admin", "student"]),
+  }),
+});
+
+/**
  * @summary Get current user
  */
 export const GetMeResponse = zod.object({
@@ -56,6 +73,7 @@ export const GetDashboardStatsResponse = zod.object({
       studentId: zod.number(),
       roomId: zod.number(),
       dateAssigned: zod.coerce.date(),
+      dateLeft: zod.coerce.date().nullish(),
       studentName: zod.string(),
       roomNumber: zod.string(),
     }),
@@ -91,6 +109,7 @@ export const ListStudentsResponse = zod.object({
       course: zod.string(),
       year: zod.number(),
       createdAt: zod.coerce.date(),
+      hasPortalAccess: zod.boolean().optional(),
     }),
   ),
   total: zod.number(),
@@ -131,6 +150,7 @@ export const GetStudentResponse = zod
     course: zod.string(),
     year: zod.number(),
     createdAt: zod.coerce.date(),
+    hasPortalAccess: zod.boolean().optional(),
   })
   .and(
     zod.object({
@@ -140,6 +160,7 @@ export const GetStudentResponse = zod
           studentId: zod.number(),
           roomId: zod.number(),
           dateAssigned: zod.coerce.date(),
+          dateLeft: zod.coerce.date().nullish(),
           studentName: zod.string(),
           roomNumber: zod.string(),
         })
@@ -151,6 +172,7 @@ export const GetStudentResponse = zod
             studentId: zod.number(),
             amount: zod.number(),
             status: zod.enum(["paid", "pending"]),
+            description: zod.string().nullish(),
             paymentDate: zod.coerce.date(),
             studentName: zod.string().optional(),
           }),
@@ -188,6 +210,7 @@ export const UpdateStudentResponse = zod.object({
   course: zod.string(),
   year: zod.number(),
   createdAt: zod.coerce.date(),
+  hasPortalAccess: zod.boolean().optional(),
 });
 
 /**
@@ -200,6 +223,98 @@ export const DeleteStudentParams = zod.object({
 export const DeleteStudentResponse = zod.object({
   success: zod.boolean(),
   message: zod.string(),
+});
+
+/**
+ * @summary Bulk import students from CSV data
+ */
+export const importStudentsBodyStudentsItemFullNameMin = 2;
+
+export const importStudentsBodyStudentsItemYearMax = 10;
+
+export const importStudentsBodyStudentsMax = 200;
+
+export const ImportStudentsBody = zod.object({
+  students: zod
+    .array(
+      zod.object({
+        fullName: zod.string().min(importStudentsBodyStudentsItemFullNameMin),
+        gender: zod.enum(["male", "female", "other"]),
+        phone: zod.string(),
+        email: zod.string().email(),
+        course: zod.string(),
+        year: zod.number().min(1).max(importStudentsBodyStudentsItemYearMax),
+      }),
+    )
+    .min(1)
+    .max(importStudentsBodyStudentsMax),
+});
+
+/**
+ * @summary Set or reset a student portal password
+ */
+export const SetStudentPasswordParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const setStudentPasswordBodyPasswordMin = 6;
+
+export const SetStudentPasswordBody = zod.object({
+  password: zod.string().min(setStudentPasswordBodyPasswordMin),
+});
+
+export const SetStudentPasswordResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string(),
+});
+
+/**
+ * @summary Get student's own profile, allocation and payment history
+ */
+export const GetStudentPortalResponse = zod.object({
+  student: zod.object({
+    id: zod.number(),
+    fullName: zod.string(),
+    gender: zod.enum(["male", "female", "other"]),
+    phone: zod.string(),
+    email: zod.string(),
+    course: zod.string(),
+    year: zod.number(),
+    createdAt: zod.coerce.date(),
+    hasPortalAccess: zod.boolean().optional(),
+  }),
+  currentAllocation: zod
+    .object({
+      id: zod.number().optional(),
+      roomId: zod.number().optional(),
+      roomNumber: zod.string().optional(),
+      capacity: zod.number().optional(),
+      occupancy: zod.number().optional(),
+      dateAssigned: zod.coerce.date().optional(),
+    })
+    .nullable(),
+  allocationHistory: zod.array(
+    zod.object({
+      id: zod.number(),
+      studentId: zod.number(),
+      roomId: zod.number(),
+      dateAssigned: zod.coerce.date(),
+      dateLeft: zod.coerce.date().nullish(),
+      studentName: zod.string(),
+      roomNumber: zod.string(),
+    }),
+  ),
+  payments: zod.array(
+    zod.object({
+      id: zod.number(),
+      studentId: zod.number(),
+      amount: zod.number(),
+      status: zod.enum(["paid", "pending"]),
+      description: zod.string().nullish(),
+      paymentDate: zod.coerce.date(),
+      studentName: zod.string().optional(),
+    }),
+  ),
 });
 
 /**
@@ -278,6 +393,7 @@ export const GetRoomResponse = zod
             course: zod.string(),
             year: zod.number(),
             createdAt: zod.coerce.date(),
+            hasPortalAccess: zod.boolean().optional(),
           }),
         )
         .optional(),
@@ -327,6 +443,8 @@ export const listAllocationsQueryPageDefault = 1;
 export const listAllocationsQueryLimitDefault = 20;
 export const listAllocationsQueryLimitMax = 100;
 
+export const listAllocationsQueryHistoryDefault = false;
+
 export const ListAllocationsQueryParams = zod.object({
   page: zod.coerce.number().min(1).default(listAllocationsQueryPageDefault),
   limit: zod.coerce
@@ -334,6 +452,12 @@ export const ListAllocationsQueryParams = zod.object({
     .min(1)
     .max(listAllocationsQueryLimitMax)
     .default(listAllocationsQueryLimitDefault),
+  history: zod.coerce
+    .boolean()
+    .default(listAllocationsQueryHistoryDefault)
+    .describe(
+      "If true, returns past (ended) allocations instead of current ones",
+    ),
 });
 
 export const ListAllocationsResponse = zod.object({
@@ -343,6 +467,7 @@ export const ListAllocationsResponse = zod.object({
       studentId: zod.number(),
       roomId: zod.number(),
       dateAssigned: zod.coerce.date(),
+      dateLeft: zod.coerce.date().nullish(),
       studentName: zod.string(),
       roomNumber: zod.string(),
     }),
@@ -398,6 +523,7 @@ export const ListPaymentsResponse = zod.object({
       studentId: zod.number(),
       amount: zod.number(),
       status: zod.enum(["paid", "pending"]),
+      description: zod.string().nullish(),
       paymentDate: zod.coerce.date(),
       studentName: zod.string().optional(),
     }),
@@ -416,6 +542,7 @@ export const CreatePaymentBody = zod.object({
   studentId: zod.number(),
   amount: zod.number().min(createPaymentBodyAmountMin),
   status: zod.enum(["paid", "pending"]),
+  description: zod.string().optional(),
   paymentDate: zod.coerce.date().optional(),
 });
 
@@ -438,6 +565,7 @@ export const UpdatePaymentResponse = zod.object({
   studentId: zod.number(),
   amount: zod.number(),
   status: zod.enum(["paid", "pending"]),
+  description: zod.string().nullish(),
   paymentDate: zod.coerce.date(),
   studentName: zod.string().optional(),
 });

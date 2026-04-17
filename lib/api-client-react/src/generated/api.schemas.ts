@@ -24,6 +24,53 @@ export interface LoginBody {
   password: string;
 }
 
+export interface StudentLoginBody {
+  email: string;
+  password: string;
+}
+
+export interface SetStudentPasswordBody {
+  /** @minLength 6 */
+  password: string;
+}
+
+export type ImportStudentRowGender =
+  (typeof ImportStudentRowGender)[keyof typeof ImportStudentRowGender];
+
+export const ImportStudentRowGender = {
+  male: "male",
+  female: "female",
+  other: "other",
+} as const;
+
+export interface ImportStudentRow {
+  /** @minLength 2 */
+  fullName: string;
+  gender: ImportStudentRowGender;
+  phone: string;
+  email: string;
+  course: string;
+  /**
+   * @minimum 1
+   * @maximum 10
+   */
+  year: number;
+}
+
+export interface ImportStudentsBody {
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  students: ImportStudentRow[];
+}
+
+export interface ImportStudentsResponse {
+  created: number;
+  skipped: number;
+  errors: string[];
+}
+
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
 export const UserRole = {
@@ -47,6 +94,7 @@ export interface AllocationDetail {
   studentId: number;
   roomId: number;
   dateAssigned: string;
+  dateLeft?: string | null;
   studentName: string;
   roomNumber: string;
 }
@@ -78,6 +126,7 @@ export interface Student {
   course: string;
   year: number;
   createdAt: string;
+  hasPortalAccess?: boolean;
 }
 
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
@@ -92,6 +141,7 @@ export interface Payment {
   studentId: number;
   amount: number;
   status: PaymentStatus;
+  description?: string | null;
   paymentDate: string;
   studentName?: string;
 }
@@ -172,6 +222,23 @@ export interface Allocation {
   studentId: number;
   roomId: number;
   dateAssigned: string;
+  dateLeft?: string | null;
+}
+
+export type StudentPortalDataCurrentAllocation = {
+  id?: number;
+  roomId?: number;
+  roomNumber?: string;
+  capacity?: number;
+  occupancy?: number;
+  dateAssigned?: string;
+} | null;
+
+export interface StudentPortalData {
+  student: Student;
+  currentAllocation: StudentPortalDataCurrentAllocation;
+  allocationHistory: AllocationDetail[];
+  payments: Payment[];
 }
 
 export interface CreateAllocationBody {
@@ -199,6 +266,7 @@ export interface CreatePaymentBody {
   /** @minimum 0 */
   amount: number;
   status: CreatePaymentBodyStatus;
+  description?: string;
   paymentDate?: string;
 }
 
@@ -273,6 +341,10 @@ export type ListAllocationsParams = {
    * @maximum 100
    */
   limit?: number;
+  /**
+   * If true, returns past (ended) allocations instead of current ones
+   */
+  history?: boolean;
 };
 
 export type ListPaymentsParams = {

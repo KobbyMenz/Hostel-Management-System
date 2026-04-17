@@ -202,7 +202,9 @@ export default function Rooms() {
                     <TableCell>
                       <div className="flex items-center gap-3 max-w-[200px]">
                         <div className="flex-1">
-                          <Progress value={percent} className="h-2" indicatorClassName={percent >= 100 ? "bg-destructive" : "bg-primary"} />
+                          <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
+                            <div className={`h-full rounded-full transition-all ${percent >= 100 ? "bg-destructive" : "bg-primary"}`} style={{ width: `${Math.min(percent, 100)}%` }} />
+                          </div>
                         </div>
                         <span className="text-sm font-medium w-12 text-right">
                           {room.occupancy}/{room.capacity}

@@ -1,7 +1,7 @@
 import React from "react";
 import { useParams, useLocation } from "wouter";
 import { ArrowLeft, Users, BedDouble, CheckCircle, XCircle } from "lucide-react";
-import { useGetRoom } from "@workspace/api-client-react";
+import { useGetRoom, getGetRoomQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,7 @@ export default function RoomDetail() {
   const roomId = parseInt(id ?? "0", 10);
 
   const { data: room, isLoading, isError } = useGetRoom(roomId, {
-    query: { enabled: !!roomId }
+    query: { queryKey: getGetRoomQueryKey(roomId), enabled: !!roomId }
   });
 
   if (isLoading) {

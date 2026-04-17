@@ -13,6 +13,7 @@ import Rooms from "@/pages/Rooms";
 import RoomDetail from "@/pages/RoomDetail";
 import Allocations from "@/pages/Allocations";
 import Payments from "@/pages/Payments";
+import StudentPortal from "@/pages/StudentPortal";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -21,8 +22,13 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
-      
-      {/* Protected Routes */}
+
+      <Route path="/student/portal">
+        <AppLayout>
+          <StudentPortal />
+        </AppLayout>
+      </Route>
+
       <Route path="/">
         <AppLayout>
           <Dashboard />

@@ -6,6 +6,7 @@ import roomsRouter from "./rooms";
 import allocationsRouter from "./allocations";
 import paymentsRouter from "./payments";
 import dashboardRouter from "./dashboard";
+import studentRouter from "./student";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(roomsRouter);
 router.use(allocationsRouter);
 router.use(paymentsRouter);
 router.use(dashboardRouter);
+router.use(studentRouter);
 
 export default router;

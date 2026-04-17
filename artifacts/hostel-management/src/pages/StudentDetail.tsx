@@ -1,34 +1,69 @@
-import React from "react";
+import React, { useState } from "react";
 import { useRoute, Link } from "wouter";
 import { format } from "date-fns";
-import { 
-  ArrowLeft, 
-  User, 
-  Mail, 
-  Phone, 
-  GraduationCap, 
+import {
+  ArrowLeft,
+  User,
+  Mail,
+  Phone,
+  GraduationCap,
   Calendar,
   CreditCard,
   DoorOpen,
   CheckCircle2,
-  Clock
+  Clock,
+  KeyRound,
+  Loader2,
+  ShieldCheck,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { useGetStudent } from "@workspace/api-client-react";
+import { useGetStudent, useSetStudentPassword, getGetStudentQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
 
 export default function StudentDetail() {
   const [, params] = useRoute("/students/:id");
   const id = params?.id ? parseInt(params.id, 10) : 0;
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   const { data: student, isLoading, isError } = useGetStudent(id, {
-    query: { enabled: !!id }
+    query: { queryKey: getGetStudentQueryKey(id), enabled: !!id },
   });
+
+  const setPasswordMutation = useSetStudentPassword();
+
+  const handleSetPassword = async () => {
+    if (!newPassword || newPassword.length < 6) {
+      toast({ title: "Password must be at least 6 characters", variant: "destructive" });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({ title: "Passwords do not match", variant: "destructive" });
+      return;
+    }
+    try {
+      await setPasswordMutation.mutateAsync({ id, data: { password: newPassword } });
+      toast({ title: "Password set successfully", description: "The student can now log in to the portal." });
+      queryClient.invalidateQueries({ queryKey: getGetStudentQueryKey(id) });
+      setPasswordDialogOpen(false);
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error: any) {
+      toast({ title: "Failed to set password", description: error?.data?.message || error.message, variant: "destructive" });
+    }
+  };
 
   if (isError) {
     return (
@@ -58,12 +93,20 @@ export default function StudentDetail() {
         <Button variant="outline" size="icon" asChild className="shrink-0">
           <Link href="/students"><ArrowLeft className="w-4 h-4" /></Link>
         </Button>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{student.fullName}</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-3xl font-bold tracking-tight truncate">{student.fullName}</h1>
           <p className="text-muted-foreground text-sm flex items-center gap-2">
             ID: {student.id} <span className="text-border">•</span> Added {format(new Date(student.createdAt), "MMM d, yyyy")}
           </p>
         </div>
+        <Button
+          variant="outline"
+          className="shrink-0 gap-2"
+          onClick={() => setPasswordDialogOpen(true)}
+        >
+          <KeyRound className="w-4 h-4" />
+          {(student as any).hasPortalAccess ? "Reset Password" : "Set Portal Password"}
+        </Button>
       </div>
 
       <div className="grid md:grid-cols-3 gap-6">
@@ -81,25 +124,38 @@ export default function StudentDetail() {
 
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-sm">
-                <Mail className="w-4 h-4 text-muted-foreground" />
-                <span>{student.email}</span>
+                <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span className="truncate">{student.email}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <Phone className="w-4 h-4 text-muted-foreground" />
+                <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
                 <span>{student.phone}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <GraduationCap className="w-4 h-4 text-muted-foreground" />
+                <GraduationCap className="w-4 h-4 text-muted-foreground shrink-0" />
                 <span>{student.course}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <Calendar className="w-4 h-4 text-muted-foreground" />
+                <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
                 <span>Year {student.year}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <User className="w-4 h-4 text-muted-foreground" />
+                <User className="w-4 h-4 text-muted-foreground shrink-0" />
                 <span className="capitalize">{student.gender}</span>
               </div>
+            </div>
+
+            <div className="pt-2 border-t">
+              <p className="text-xs text-muted-foreground mb-2">Portal access</p>
+              {(student as any).hasPortalAccess ? (
+                <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 gap-1">
+                  <ShieldCheck className="w-3 h-3" /> Active
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-muted-foreground gap-1">
+                  No access — set a password to enable
+                </Badge>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -109,7 +165,7 @@ export default function StudentDetail() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-lg flex items-center gap-2">
-                <DoorOpen className="w-5 h-5 text-primary" /> 
+                <DoorOpen className="w-5 h-5 text-primary" />
                 Room Allocation
               </CardTitle>
             </CardHeader>
@@ -118,9 +174,7 @@ export default function StudentDetail() {
                 <div className="flex items-center justify-between p-4 bg-primary/5 rounded-lg border border-primary/10">
                   <div>
                     <p className="text-sm text-muted-foreground mb-1">Currently assigned to</p>
-                    <p className="text-2xl font-bold text-primary flex items-center gap-2">
-                      Room {student.allocation.roomNumber}
-                    </p>
+                    <p className="text-2xl font-bold text-primary">Room {student.allocation.roomNumber}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-muted-foreground mb-1">Since</p>
@@ -160,6 +214,7 @@ export default function StudentDetail() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Date</TableHead>
+                        <TableHead>Description</TableHead>
                         <TableHead>Amount</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
@@ -167,19 +222,22 @@ export default function StudentDetail() {
                     <TableBody>
                       {student.payments.map((payment) => (
                         <TableRow key={payment.id}>
-                          <TableCell className="text-sm">
+                          <TableCell className="text-sm whitespace-nowrap">
                             {format(new Date(payment.paymentDate), "MMM d, yyyy")}
                           </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {(payment as any).description ?? "—"}
+                          </TableCell>
                           <TableCell className="font-medium">
-                            ₵{payment.amount.toLocaleString("en-GH")}
+                            ₵{Number(payment.amount).toLocaleString("en-GH", { minimumFractionDigits: 2 })}
                           </TableCell>
                           <TableCell>
                             {payment.status === "paid" ? (
-                              <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-700 border-emerald-500/20 font-medium">
+                              <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-emerald-500/20 font-medium">
                                 <CheckCircle2 className="w-3 h-3 mr-1" /> Paid
                               </Badge>
                             ) : (
-                              <Badge className="bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 hover:text-amber-700 border-amber-500/20 font-medium">
+                              <Badge className="bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 border-amber-500/20 font-medium">
                                 <Clock className="w-3 h-3 mr-1" /> Pending
                               </Badge>
                             )}
@@ -194,6 +252,51 @@ export default function StudentDetail() {
           </Card>
         </div>
       </div>
+
+      {/* Set Password Dialog */}
+      <Dialog open={passwordDialogOpen} onOpenChange={(open) => { setPasswordDialogOpen(open); if (!open) { setNewPassword(""); setConfirmPassword(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="w-5 h-5" />
+              {(student as any).hasPortalAccess ? "Reset Portal Password" : "Set Portal Password"}
+            </DialogTitle>
+            <DialogDescription>
+              Set a password for <strong>{student.fullName}</strong> so they can log in to the student portal using their email address.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">New Password</label>
+              <Input
+                type="password"
+                placeholder="Minimum 6 characters"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Confirm Password</label>
+              <Input
+                type="password"
+                placeholder="Re-enter password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+              {confirmPassword && newPassword !== confirmPassword && (
+                <p className="text-xs text-destructive">Passwords do not match</p>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPasswordDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSetPassword} disabled={setPasswordMutation.isPending}>
+              {setPasswordMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {(student as any).hasPortalAccess ? "Reset Password" : "Enable Portal Access"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
