@@ -1,0 +1,198 @@
+Hostel Management System (Vite + React + Node.js + MySQL)
+
+Build a full-stack Hostel Management System using:
+
+* Frontend: Vite + React (with functional components and hooks)
+* Backend: Node.js with Express
+* Database: MySQL
+* Styling: Material UI (MUI) or CSS modules
+* API communication: Axios
+* Authentication: JWT-based authentication
+
+⸻
+
+🎯 Core Features
+
+1. Authentication & Authorization
+
+* Admin login/logout (JWT-based)
+* Role-based access (Admin, Student)
+* Password hashing using bcrypt
+
+⸻
+
+2. Admin Dashboard
+
+* Overview stats:
+    * Total rooms
+    * Occupied rooms
+    * Available rooms
+    * Total students
+* Manage:
+    * Rooms (CRUD)
+    * Students (CRUD)
+    * Allocations (assign/remove student to/from room)
+    * Payments (track hostel fees)
+
+⸻
+
+3. Student Management
+
+* Add, edit, delete student
+* Fields:
+    * Full name
+    * Gender
+    * Phone number
+    * Email
+    * Course
+    * Year
+* View assigned room
+
+⸻
+
+4. Room Management
+
+* Add, update, delete rooms
+* Fields:
+    * Room number
+    * Capacity
+    * Occupancy count
+    * Status (Available / Full)
+* Prevent over-allocation
+
+⸻
+
+5. Room Allocation
+
+* Assign student to room
+* Validation:
+    * Room must not exceed capacity
+    * Student must not already have a room
+* Remove/reassign student
+
+⸻
+
+6. Payment Module
+
+* Record payments:
+    * Student ID
+    * Amount paid
+    * Date
+    * Payment status (Paid / Pending)
+* Display payment history per student
+
+⸻
+
+7. Search & Filtering
+
+* Search students by name or ID
+* Filter rooms by availability
+* Sort by occupancy
+
+⸻
+
+8. UI Requirements
+
+* Responsive design
+* Sidebar navigation (Dashboard, Students, Rooms, Payments)
+* Data tables with pagination
+* Toast notifications for actions
+
+⸻
+
+🧱 Backend Requirements (Node.js + Express)
+
+* RESTful API structure:
+    * /api/auth
+    * /api/students
+    * /api/rooms
+    * /api/allocations
+    * /api/payments
+* Use middleware:
+    * Authentication (JWT verify)
+    * Error handling
+* Use MySQL connection pooling
+* Use environment variables (.env)
+
+⸻
+
+🗄️ Database Schema (MySQL)
+
+Design tables:
+
+1. users
+    * id
+    * username
+    * password
+    * role
+2. students
+    * id
+    * full_name
+    * gender
+    * phone
+    * email
+    * course
+    * year
+3. rooms
+    * id
+    * room_number
+    * capacity
+    * occupancy
+    * status
+4. allocations
+    * id
+    * student_id (FK)
+    * room_id (FK)
+    * date_assigned
+5. payments
+    * id
+    * student_id (FK)
+    * amount
+    * status
+    * payment_date
+
+⸻
+
+⚙️ Frontend Structure (React + Vite)
+
+* Pages:
+    * Login
+    * Dashboard
+    * Students
+    * Rooms
+    * Allocations
+    * Payments
+* Components:
+    * Navbar / Sidebar
+    * Forms (reusable)
+    * Tables
+    * Modals
+* State management:
+    * useState + useEffect (or Context API)
+
+⸻
+
+🔐 Additional Requirements
+
+* Form validation (frontend + backend)
+* Prevent duplicate student entries
+* Handle API errors gracefully
+* Clean code structure (MVC for backend)
+
+⸻
+
+📦 Bonus Features (Optional)
+
+* Export reports (PDF/CSV)
+* Email notifications
+* Dark mode UI
+* Room vacancy visualization (charts)
+
+⸻
+
+📁 Expected Output
+
+* Fully working frontend and backend
+* SQL schema + seed data
+* API documentation (Postman or Swagger)
+* Clear folder structure
