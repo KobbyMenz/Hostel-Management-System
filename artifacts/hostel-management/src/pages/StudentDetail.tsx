@@ -171,7 +171,7 @@ export default function StudentDetail() {
                             {format(new Date(payment.paymentDate), "MMM d, yyyy")}
                           </TableCell>
                           <TableCell className="font-medium">
-                            ${payment.amount.toLocaleString()}
+                            ₵{payment.amount.toLocaleString("en-GH")}
                           </TableCell>
                           <TableCell>
                             {payment.status === "paid" ? (

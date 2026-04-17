@@ -151,7 +151,7 @@ export default function Payments() {
                 <TableRow key={payment.id}>
                   <TableCell className="font-medium">{payment.studentName ?? `Student #${payment.studentId}`}</TableCell>
                   <TableCell className="font-mono font-medium">
-                    ${Number(payment.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    ₵{Number(payment.amount).toLocaleString("en-GH", { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
                     <Badge
@@ -224,7 +224,7 @@ export default function Payments() {
               </Select>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Amount ($)</label>
+              <label className="text-sm font-medium">Amount (₵)</label>
               <Input
                 type="number"
                 placeholder="500.00"

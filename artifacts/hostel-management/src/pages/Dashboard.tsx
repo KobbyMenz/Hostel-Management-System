@@ -67,14 +67,14 @@ export default function Dashboard() {
     },
     {
       title: "Total Payments",
-      value: `$${stats.totalPayments.toLocaleString()}`,
+      value: `₵${stats.totalPayments.toLocaleString()}`,
       icon: CreditCard,
       description: "Collected revenue",
       color: "text-primary",
     },
     {
       title: "Pending Payments",
-      value: `$${stats.pendingPayments.toLocaleString()}`,
+      value: `₵${stats.pendingPayments.toLocaleString()}`,
       icon: Clock,
       description: "Awaiting collection",
       color: "text-amber-500",
